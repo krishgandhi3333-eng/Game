@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Dodge Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(to bottom, #050816, #0f172a);
+      overflow: hidden;
+      color: white;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      background: #020617;
+      border: 3px solid #38bdf8;
+      border-radius: 12px;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+      margin-top: 20px;
+    }
+
+    .title {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 2rem;
+      color: #38bdf8;
+      font-weight: bold;
+    }
+
+    .info {
+      text-align: center;
+      margin-top: 8px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="title">🚀 Space Dodge</div>
+  <div class="info">Move with ← → Arrow Keys | Avoid the falling blocks</div>
+
+  <canvas id="gameCanvas" width="500" height="700"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const player = {
+      x: 220,
+      y: 620,
+      width: 60,
+      height: 60,
+      speed: 7,
+      color: "#38bdf8"
+    };
+
+    let obstacles = [];
+    let score = 0;
+    let gameOver = false;
+    let keys = {};
+
+    document.addEventListener("keydown", (e) => {
+      keys[e.key] = true;
+
+      if (gameOver && e.key === "Enter") {
+        restartGame();
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      keys[e.key] = false;
+    });
+
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      ctx.fillStyle = "white";
+      ctx.fillRect(player.x + 10, player.y + 10, 10, 10);
+      ctx.fillRect(player.x + 40, player.y + 10, 10, 10);
+    }
+
+    function createObstacle() {
+      const width = Math.random() * 80 + 30;
+      obstacles.push({
+        x: Math.random() * (canvas.width - width),
+        y: -50,
+        width: width,
+        height: 25,
+        speed: Math.random() * 3 + 4,
+        color: `hsl(${Math.random() * 360}, 80%, 60%)`
+      });
+    }
+
+    function drawObstacles() {
+      obstacles.forEach((obs) => {
+        ctx.fillStyle = obs.color;
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      });
+    }
+
+    function updateObstacles() {
+      obstacles.forEach((obs) => {
+        obs.y += obs.speed;
+      });
+
+      obstacles = obstacles.filter((obs) => obs.y < canvas.height + 50);
+    }
+
+    function movePlayer() {
+      if (keys["ArrowLeft"] && player.x > 0) {
+        player.x -= player.speed;
+      }
+
+      if (keys["ArrowRight"] && player.x + player.width < canvas.width) {
+        player.x += player.speed;
+      }
+    }
+
+    function checkCollision() {
+      for (let obs of obstacles) {
+        if (
+          player.x < obs.x + obs.width &&
+          player.x + player.width > obs.x &&
+          player.y < obs.y + obs.height &&
+          player.y + player.height > obs.y
+        ) {
+          gameOver = true;
+        }
+      }
+    }
+
+    function drawScore() {
+      ctx.fillStyle = "white";
+      ctx.font = "24px Arial";
+      ctx.fillText("Score: " + score, 20, 40);
+    }
+
+    function drawGameOver() {
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#f43f5e";
+      ctx.font = "50px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("GAME OVER", canvas.width / 2, 300);
+
+      ctx.fillStyle = "white";
+      ctx.font = "28px Arial";
+      ctx.fillText("Final Score: " + score, canvas.width / 2, 370);
+
+      ctx.font = "22px Arial";
+      ctx.fillText("Press ENTER to Restart", canvas.width / 2, 430);
+    }
+
+    function restartGame() {
+      obstacles = [];
+      score = 0;
+      gameOver = false;
+      player.x = 220;
+      animate();
+    }
+
+    let obstacleTimer = 0;
+
+    function animate() {
+      if (gameOver) {
+        drawGameOver();
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      movePlayer();
+      drawPlayer();
+
+      obstacleTimer++;
+
+      if (obstacleTimer > 25) {
+        createObstacle();
+        obstacleTimer = 0;
+        score++;
+      }
+
+      updateObstacles();
+      drawObstacles();
+      checkCollision();
+      drawScore();
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
